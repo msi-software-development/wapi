@@ -1,35 +1,93 @@
 services:
   api:
-    container_name: evolution_api
-    image: evolution/api:local
-    build: .
-    restart: always
+    container_name: evolution_api_dev
+    image: evolution/api:dev
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
-      - 8080:8080
+      - "127.0.0.1:8080:8080"
     volumes:
+      - .:/evolution
+      - api_node_modules:/evolution/node_modules
       - evolution_instances:/evolution/instances
     networks:
       - evolution-net
     env_file:
       - .env
-    expose:
-      - 8080
+    environment:
+      DATABASE_PROVIDER: mysql
+      DATABASE_CONNECTION_URI: mysql://evolution:evolution_dev_password@mysql:3306/evolution
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://redis:6379/6
 
   frontend:
-    container_name: evolution_frontend
-    image: evolution/manager:local
-    build: ./evolution-manager-v2
-    restart: always
+    container_name: evolution_frontend_dev
+    image: node:20-alpine
+    restart: unless-stopped
+    working_dir: /manager
+    command: ["sh", "-c", "npm ci && npm run dev -- --host 0.0.0.0"]
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:5173"
+    volumes:
+      - ./evolution-manager-v2:/manager
+      - manager_node_modules:/manager/node_modules
     networks:
       - evolution-net
+    environment:
+      VITE_EVOLUTION_API_URL: http://localhost:8080
+
+  mysql:
+    container_name: evolution_mysql_dev
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: evolution
+      MYSQL_USER: evolution
+      MYSQL_PASSWORD: evolution_dev_password
+      MYSQL_ROOT_PASSWORD: root_dev_password
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - evolution-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_dev_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    container_name: evolution_redis_dev
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - evolution-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
+  api_node_modules:
   evolution_instances:
-
+  manager_node_modules:
+  mysql_data:
+  redis_data:
 
 networks:
   evolution-net:
-    name: evolution-net
+    name: evolution-net-dev
     driver: bridge

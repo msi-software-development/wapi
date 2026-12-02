@@ -7,7 +7,6 @@ services:
     restart: always
     depends_on:
       - redis
-      - evolution-postgres
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
@@ -15,8 +14,12 @@ services:
     networks:
       - evolution-net
       - dokploy-network
+      - shared_mysql
     env_file:
       - .env
+    environment:
+      DATABASE_PROVIDER: mysql
+      DATABASE_CONNECTION_URI: ${DATABASE_CONNECTION_URI:?Set the MySQL connection URI in .env}
     expose:
       - "8080"
 
@@ -82,3 +85,6 @@ networks:
     driver: bridge
   dokploy-network:
     external: true
+  shared_mysql:
+    external: true
+    name: shared_mysql

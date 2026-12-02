@@ -520,34 +520,55 @@ export class BaileysStartupService extends ChannelStartupService {
     }
   }
 
+  private async findMessageByKeyId(keyId: string): Promise<Message | null> {
+    const { PROVIDER } = this.configService.get<Database>('DATABASE');
+    const messages =
+      PROVIDER === 'mysql'
+        ? await this.prismaRepository.$queryRaw<Message[]>`
+            SELECT * FROM Message
+            WHERE instanceId = ${this.instanceId}
+            AND JSON_UNQUOTE(JSON_EXTRACT(\`key\`, '$.id')) = ${keyId}
+            LIMIT 1
+          `
+        : await this.prismaRepository.$queryRaw<Message[]>`
+            SELECT * FROM "Message"
+            WHERE "instanceId" = ${this.instanceId}
+            AND "key"->>'id' = ${keyId}
+            LIMIT 1
+          `;
+
+    return messages[0] ?? null;
+  }
+
   private async getMessage(key: proto.IMessageKey, full = false) {
     try {
-      // Use raw SQL to avoid JSON path issues
-      const webMessageInfo = (await this.prismaRepository.$queryRaw`
-        SELECT * FROM "Message"
-        WHERE "instanceId" = ${this.instanceId}
-        AND "key"->>'id' = ${key.id}
-      `) as proto.IWebMessageInfo[];
+      const webMessageInfo = await this.findMessageByKeyId(key.id);
+
+      if (!webMessageInfo) {
+        return { conversation: '' };
+      }
 
       if (full) {
-        return webMessageInfo[0];
+        return webMessageInfo as unknown as proto.IWebMessageInfo;
       }
-      if (webMessageInfo[0].message?.pollCreationMessage) {
-        const messageSecretBase64 = webMessageInfo[0].message?.messageContextInfo?.messageSecret;
+      const message = webMessageInfo.message as proto.IMessage;
+
+      if (message?.pollCreationMessage) {
+        const messageSecretBase64 = message.messageContextInfo?.messageSecret;
 
         if (typeof messageSecretBase64 === 'string') {
           const messageSecret = Buffer.from(messageSecretBase64, 'base64');
 
           const msg = {
             messageContextInfo: { messageSecret },
-            pollCreationMessage: webMessageInfo[0].message?.pollCreationMessage,
+            pollCreationMessage: message.pollCreationMessage,
           };
 
           return msg;
         }
       }
 
-      return webMessageInfo[0].message;
+      return message;
     } catch {
       return { conversation: '' };
     }
@@ -1627,7 +1648,6 @@ export class BaileysStartupService extends ChannelStartupService {
           let findMessage: any;
           const configDatabaseData = this.configService.get<Database>('DATABASE').SAVE_DATA;
           if (configDatabaseData.HISTORIC || configDatabaseData.NEW_MESSAGE) {
-            // Use raw SQL to avoid JSON path issues
             const protocolMapKey = `protocol_${key.id}`;
             const originalMessageId = (await this.baileysCache.get(protocolMapKey)) as string;
 
@@ -1637,13 +1657,7 @@ export class BaileysStartupService extends ChannelStartupService {
 
             const searchId = originalMessageId || key.id;
 
-            const messages = (await this.prismaRepository.$queryRaw`
-              SELECT * FROM "Message"
-              WHERE "instanceId" = ${this.instanceId}
-              AND "key"->>'id' = ${searchId}
-              LIMIT 1
-            `) as any[];
-            findMessage = messages[0] || null;
+            findMessage = await this.findMessageByKeyId(searchId);
 
             if (!findMessage?.id) {
               this.logger.warn(`Original message not found for update. Skipping. Key: ${JSON.stringify(key)}`);

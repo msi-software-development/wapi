@@ -1,0 +1,17 @@
+FROM node:24-alpine
+
+RUN apk add --no-cache bash ffmpeg openssl tzdata
+
+WORKDIR /evolution
+
+COPY package*.json ./
+COPY patches ./patches
+RUN npm ci
+
+COPY . .
+
+ENV DOCKER_ENV=true
+
+EXPOSE 8080
+
+CMD ["sh", "-c", "npm run db:generate && npm run db:deploy && npm run dev:server"]
