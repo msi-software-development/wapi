@@ -1,6 +1,6 @@
 # Deploy WAPI on the VPS
 
-Pushes to `main` run deployment-script tests, lint, MySQL migrations/compatibility tests against a temporary MySQL service, and the TypeScript build on a GitHub-hosted runner. After those checks pass, the job targets runner group `Default` with label `msi-production` to build and deploy the API on the VPS. PRs and `develop` pushes only run CI.
+Pushes to `main` run deployment-script tests, lint, MySQL migrations/compatibility tests against a temporary MySQL service, and build both API and Manager images on a GitHub-hosted runner. After those checks pass, the job targets runner group `Default` with label `msi-production` to build and deploy both applications on the VPS. PRs and `develop` pushes only run CI.
 
 The deployment job checks that its validated commit is still the head of `main`. The single VPS runner processes jobs sequentially, and a host-local `flock` also serializes the deployment script. GitHub concurrency groups are deliberately avoided because they can discard a newer pending deployment when an older CI run completes later. A newer push does not interrupt an active deployment. The previous upstream Docker Hub publisher for `main` has been removed. The existing tag and `develop` publishing workflows are separate from VPS deployment.
 
@@ -44,7 +44,7 @@ After building, the script atomically replaces `/home/deploy/apps/wapi/docker-co
 
 The project name is read from the existing `evolution_api` container to retain its Compose volume identity. If no API container exists, Compose uses the deployment directory name (`wapi`) or `COMPOSE_PROJECT_NAME` from the VPS `.env`. If the original installation used a custom project name, retain it in `.env` for manual operations too.
 
-The frontend continues using its existing image and container at host port `3001`. The API binds to `127.0.0.1:8001` on the VPS and listens on container port `8080`, with its instance volume retained. Source code in the VPS app directory is not synchronized; the image is built from the runner checkout. Manual source builds require an up-to-date repository checkout.
+The API is published on host port `8001` to container port `8080`; Evolution Manager is published on host port `3001` to container port `3000`. Both bind on all host interfaces. The Manager image builds the checked-out `evolution-manager-v2` source with Node.js Alpine and serves `dist` using `serve` in single-page mode. Source code in the VPS app directory is not synchronized; both images are built from the runner checkout. Open the Manager at `http://<server-ip>:3001` and enter `http://<server-ip>:8001` as its Evolution API URL. The API CORS configuration allows browser origins; `CORS_ORIGIN=*` is reflected per request by the API's CORS callback.
 
 The production Compose file no longer defines Redis or PostgreSQL containers or their volumes. Old containers are not automatically removed. Once shared-service connectivity and data have been verified, retire only the old WAPI-owned containers:
 

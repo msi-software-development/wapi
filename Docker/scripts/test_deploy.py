@@ -42,6 +42,7 @@ if args[0] == 'build':
             'PATH': f'{self.root}:{os.environ["PATH"]}',
             'DEPLOY_PATH': str(self.target),
             'WAPI_IMAGE': 'wapi-api:test-commit',
+            'MANAGER_IMAGE': 'wapi-manager:test-commit',
             'DOCKER_TEST_LOG': str(self.log),
         }
         self.env.pop('DOCKER_TEST_FAIL', None)
@@ -62,13 +63,16 @@ if args[0] == 'build':
         result = self.deploy()
         self.assertEqual(result.returncode, 0, result.stderr)
         commands = self.commands()
-        build = next(args for args in commands if args[0] == 'build')
-        self.assertIn('wapi-api:test-commit', build)
+        builds = [args for args in commands if args[0] == 'build']
+        self.assertEqual(len(builds), 2)
+        self.assertIn('wapi-api:test-commit', builds[0])
+        self.assertTrue(any(arg.endswith('/Docker/manager.Dockerfile') for arg in builds[1]))
+        self.assertIn('wapi-manager:test-commit', builds[1])
         up = next(args for args in commands if 'up' in args)
         self.assertIn('--wait', up)
         self.assertIn('--no-build', up)
-        self.assertEqual(up[-1], 'api')
-        self.assertLess(commands.index(build), commands.index(up))
+        self.assertEqual(up[-2:], ['api', 'frontend'])
+        self.assertLess(commands.index(builds[-1]), commands.index(up))
         self.assertEqual(Path(str(self.log) + '.project').read_text().splitlines()[-1], 'existing-wapi')
         self.assertEqual(
             (self.target / 'docker-compose.yaml').read_bytes(),
@@ -86,6 +90,34 @@ if args[0] == 'build':
         self.assertNotEqual(self.deploy().returncode, 0)
         self.assertEqual(self.commands(), [])
 
+    def test_missing_manager_image_stops_before_docker(self):
+        del self.env['MANAGER_IMAGE']
+        self.assertNotEqual(self.deploy().returncode, 0)
+        self.assertEqual(self.commands(), [])
+
+    def test_exposes_api_and_manager_on_all_interfaces(self):
+        compose = SCRIPT.parents[2].joinpath('docker-compose.yaml').read_text()
+        self.assertIn('"8001:8080"', compose)
+        self.assertIn('"3001:3000"', compose)
+        self.assertNotIn('127.0.0.1:', compose)
+        self.assertIn('CORS_ORIGIN: "*"', compose)
+        self.assertIn('CORS_CREDENTIALS: "true"', compose)
+
+    def test_manager_image_uses_node_serve_without_nginx(self):
+        root = SCRIPT.parents[2]
+        dockerfile = root.joinpath('Docker/manager.Dockerfile').read_text().lower()
+        compose = root.joinpath('docker-compose.yaml').read_text()
+        patch = root.joinpath('Docker/manager-source.patch').read_text()
+        dockerignore = root.joinpath('.dockerignore').read_text()
+        self.assertIn('npm run build', dockerfile)
+        self.assertIn('"serve", "-s", "dist", "-l", "3000"', dockerfile)
+        self.assertNotIn('nginx', dockerfile)
+        self.assertIn('src/pages/instance/Chat/index.tsx', patch)
+        self.assertIn('src/lib/queries/go/proxy/fetchProxy.ts', patch)
+        self.assertIn('evolution-manager-v2/.docker', dockerignore)
+        self.assertIn('"3001:3000"', compose)
+        self.assertIn('healthcheck:', compose)
+
     def test_concurrent_deployments_build_and_replace_one_at_a_time(self):
         self.env['DOCKER_TEST_BUILD_DELAY'] = '0.5'
         processes = [subprocess.Popen(['bash', str(SCRIPT)], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -95,7 +127,7 @@ if args[0] == 'build':
             self.assertEqual(process.returncode, 0, error.decode())
         stages = ['build' if args[0] == 'build' else 'up'
                   for args in self.commands() if args[0] == 'build' or 'up' in args]
-        self.assertEqual(stages, ['build', 'up', 'build', 'up'])
+        self.assertEqual(stages, ['build', 'build', 'up', 'build', 'build', 'up'])
 
     def test_preflight_or_build_failure_preserves_running_deployment(self):
         for stage in ['inspect', 'config', 'build']:

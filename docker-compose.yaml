@@ -6,7 +6,7 @@ services:
       context: .
     restart: always
     ports:
-      - "127.0.0.1:8001:8080"
+      - "8001:8080"
     volumes:
       - evolution_instances:/evolution/instances
     networks:
@@ -21,6 +21,8 @@ services:
       CACHE_REDIS_ENABLED: "true"
       CACHE_REDIS_URI: ${CACHE_REDIS_URI:?Set the authenticated shared Redis URI in .env}
       CACHE_REDIS_PREFIX_KEY: msi_evolution
+      CORS_ORIGIN: "*"
+      CORS_CREDENTIALS: "true"
     expose:
       - "8080"
     healthcheck:
@@ -41,12 +43,27 @@ services:
 
   frontend:
     container_name: evolution_frontend
-    image: evoapicloud/evolution-manager:latest
+    image: ${MANAGER_IMAGE:-wapi-manager:local}
     restart: always
     ports:
-      - "3001:80"
+      - "3001:3000"
     networks:
       - evolution-net
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          const http = require('node:http');
+          const req = http.get({host: '127.0.0.1', port: 3000, path: '/'},
+          res => { res.resume(); process.exit(res.statusCode === 200 ? 0 : 1); });
+          req.setTimeout(5000, () => req.destroy());
+          req.on('error', () => process.exit(1));
+      interval: 10s
+      timeout: 6s
+      retries: 10
+      start_period: 10s
 
 volumes:
   evolution_instances:

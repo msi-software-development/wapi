@@ -1,0 +1,48 @@
+diff --git a/src/lib/queries/go/proxy/fetchProxy.ts b/src/lib/queries/go/proxy/fetchProxy.ts
+index 0d59190..85828b3 100644
+--- a/src/lib/queries/go/proxy/fetchProxy.ts
++++ b/src/lib/queries/go/proxy/fetchProxy.ts
+@@ -57,7 +57,7 @@ export const useFetchProxyGo = (props: UseQueryParams<FetchProxyResponse> & Part
+       if (!id) {
+         const singleEntries = qc.getQueriesData<Instance>({ queryKey: ["instance", "fetchInstance", "go"] });
+         for (const [, data] of singleEntries) {
+-          if (data?.name === instanceName) {
++          if (data && data.name === instanceName) {
+             id = data.id;
+             break;
+           }
+diff --git a/src/pages/instance/Chat/index.tsx b/src/pages/instance/Chat/index.tsx
+index 3888449..b79a4a5 100644
+--- a/src/pages/instance/Chat/index.tsx
++++ b/src/pages/instance/Chat/index.tsx
+@@ -3,7 +3,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@evoapi/design-system/avata
+ import { Button } from "@evoapi/design-system/button";
+ import { Input } from "@/components/ui/input";
+ import { ArrowLeft, MessageCircle, Search, User, Users } from "lucide-react";
+-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
++import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+ import { useTranslation } from "react-i18next";
+ import { useNavigate, useParams } from "react-router-dom";
+ 
+@@ -67,12 +67,17 @@ function Chat() {
+ 
+       setRealtimeChats((prev) => {
+         const idx = prev.findIndex((c) => c.remoteJid === jid);
++        const chatData = data?.data as Partial<ChatType> | undefined;
+         const obj: ChatType = {
+-          id: jid,
++          ...chatData,
++          id: chatData?.id ?? jid,
+           remoteJid: jid,
+-          pushName: data?.data?.pushName || formatJid(jid),
+-          profilePicUrl: data?.data?.key?.profilePictureUrl || "",
+-          ...(data?.data as Partial<ChatType>),
++          pushName: chatData?.pushName || formatJid(jid),
++          profilePicUrl: chatData?.profilePicUrl ?? data?.data?.key?.profilePictureUrl ?? "",
++          createdAt: chatData?.createdAt ?? new Date().toISOString(),
++          updatedAt: chatData?.updatedAt ?? new Date().toISOString(),
++          instanceId: chatData?.instanceId ?? instance.id,
++          labels: chatData?.labels ?? null,
+         };
+         if (idx !== -1) {
+           const next = [...prev];
