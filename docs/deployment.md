@@ -8,7 +8,7 @@ The deployment job checks that its validated commit is still the head of `main`.
 
 - Keep the runner online as a service on the VPS. Assign the `msi-production` label only to the intended deployment runner, and allow the `Default` runner group to access this repository. Its user needs Docker access and write access to `/home/deploy/apps/wapi`.
 - Install Git, Bash, `flock` (Debian's `util-linux`), and Docker with Compose v2 supporting `up --wait` and `--wait-timeout`.
-- Start shared MySQL and Redis from `/home/deploy/apps/central-infra` before deploying WAPI. The existing `shared_mysql`, `shared_redis`, and `dokploy-network` networks must be present.
+- Start shared MySQL and Redis from `/home/deploy/apps/central-infra` before deploying WAPI. The existing `shared_mysql` and `shared_redis` networks must be present.
 - Keep the production environment at `/home/deploy/apps/wapi/.env`, readable only by the deployment account. Do not put it in Git, GitHub artifacts, or workflow logs.
 - Restrict production runner access to trusted repository workflows. The PR job uses GitHub-hosted runners.
 
@@ -44,7 +44,7 @@ After building, the script atomically replaces `/home/deploy/apps/wapi/docker-co
 
 The project name is read from the existing `evolution_api` container to retain its Compose volume identity. If no API container exists, Compose uses the deployment directory name (`wapi`) or `COMPOSE_PROJECT_NAME` from the VPS `.env`. If the original installation used a custom project name, retain it in `.env` for manual operations too.
 
-The frontend continues using its existing image and container at host port `3001`. The API binds to `127.0.0.1:8001` on the VPS and listens on container port `8080`, with `dokploy-network` and its instance volume retained. Source code in the VPS app directory is not synchronized; the image is built from the runner checkout. Manual source builds require an up-to-date repository checkout.
+The frontend continues using its existing image and container at host port `3001`. The API binds to `127.0.0.1:8001` on the VPS and listens on container port `8080`, with its instance volume retained. Source code in the VPS app directory is not synchronized; the image is built from the runner checkout. Manual source builds require an up-to-date repository checkout.
 
 The production Compose file no longer defines Redis or PostgreSQL containers or their volumes. Old containers are not automatically removed. Once shared-service connectivity and data have been verified, retire only the old WAPI-owned containers:
 

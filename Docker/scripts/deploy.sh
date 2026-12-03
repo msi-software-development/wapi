@@ -14,7 +14,7 @@ exec 9>"$DEPLOY_PATH/.deploy.lock"
 flock 9
 
 docker compose version
-docker network inspect shared_mysql shared_redis dokploy-network >/dev/null
+docker network inspect shared_mysql shared_redis >/dev/null
 
 project="$(docker container inspect --format '{{ index .Config.Labels "com.docker.compose.project" }}' evolution_api 2>/dev/null || true)"
 if [[ -n "$project" ]]; then
