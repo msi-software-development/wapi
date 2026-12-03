@@ -3,8 +3,8 @@ set -euo pipefail
 
 SOURCE_PATH="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 DEPLOY_PATH="${DEPLOY_PATH:-/home/deploy/apps/wapi}"
-export WAPI_IMAGE="${WAPI_IMAGE:?Set WAPI_IMAGE to the commit-tagged image}"
-export MANAGER_IMAGE="${MANAGER_IMAGE:?Set MANAGER_IMAGE to the commit-tagged Manager image}"
+export WAPI_IMAGE="${WAPI_IMAGE:-wapi-api:local}"
+export MANAGER_IMAGE="${MANAGER_IMAGE:-wapi-manager:local}"
 
 if [[ ! -f "$DEPLOY_PATH/.env" ]]; then
   echo "Missing deployment .env at $DEPLOY_PATH/.env" >&2

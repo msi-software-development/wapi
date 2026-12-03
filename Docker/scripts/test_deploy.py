@@ -85,15 +85,14 @@ if args[0] == 'build':
         self.assertNotEqual(self.deploy().returncode, 0)
         self.assertEqual(self.commands(), [])
 
-    def test_missing_image_stops_before_docker(self):
+    def test_defaults_to_local_images_for_manual_deploy(self):
         del self.env['WAPI_IMAGE']
-        self.assertNotEqual(self.deploy().returncode, 0)
-        self.assertEqual(self.commands(), [])
-
-    def test_missing_manager_image_stops_before_docker(self):
         del self.env['MANAGER_IMAGE']
-        self.assertNotEqual(self.deploy().returncode, 0)
-        self.assertEqual(self.commands(), [])
+        result = self.deploy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        builds = [args for args in self.commands() if args[0] == 'build']
+        self.assertIn('wapi-api:local', builds[0])
+        self.assertIn('wapi-manager:local', builds[1])
 
     def test_exposes_api_and_manager_on_all_interfaces(self):
         compose = SCRIPT.parents[2].joinpath('docker-compose.yaml').read_text()

@@ -4,6 +4,8 @@ Pushes to `main` run deployment-script tests, lint, MySQL migrations/compatibili
 
 The deployment job checks that its validated commit is still the head of `main`. The single VPS runner processes jobs sequentially, and a host-local `flock` also serializes the deployment script. GitHub concurrency groups are deliberately avoided because they can discard a newer pending deployment when an older CI run completes later. A newer push does not interrupt an active deployment. The previous upstream Docker Hub publisher for `main` has been removed. The existing tag and `develop` publishing workflows are separate from VPS deployment.
 
+For a manual deployment from a repository checkout, run `DEPLOY_PATH=/home/deploy/apps/wapi bash Docker/scripts/deploy.sh`. It builds both images locally by default and uses the existing production `.env`, networks, and volumes.
+
 ## VPS prerequisites
 
 - Keep the runner online as a service on the VPS. Assign the `msi-production` label only to the intended deployment runner, and allow the `Default` runner group to access this repository. Its user needs Docker access and write access to `/home/deploy/apps/wapi`.
