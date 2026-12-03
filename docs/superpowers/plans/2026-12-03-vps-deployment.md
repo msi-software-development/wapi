@@ -1,6 +1,6 @@
 # VPS Deployment Implementation Plan
 
-**Goal:** Deploy validated `main` commits to `/home/deploy/apps/wapi` with the `debian` runner.
+**Goal:** Deploy validated `main` commits to `/home/deploy/apps/wapi` with the `msi-production` runner in group `Default`.
 
 **Architecture:** GitHub-hosted CI checks shell deployment behavior, lint, and the MySQL build. A dependent job builds a commit-tagged image on the VPS, installs the Compose file, and waits for API health. Production credentials remain in the VPS `.env`.
 
@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Deploy only pushes to `main`, after CI succeeds, using `[self-hosted, debian]`.
+- Deploy only pushes to `main`, after CI succeeds, using runner group `Default` and label `msi-production`.
 - Preserve the existing Compose project name, instance volume, frontend, and API port binding.
 - Publish the API on VPS loopback port `8001` and the frontend on port `3001`; keep the API's container port `8080`.
 - Use external `shared_mysql` and `shared_redis`; Redis account/prefix is `msi_evolution`.

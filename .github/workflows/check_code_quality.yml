@@ -79,7 +79,9 @@ jobs:
     name: Deploy WAPI to VPS
     needs: check-lint-and-build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, debian]
+    runs-on:
+      group: Default
+      labels: msi-production
     timeout-minutes: 30
     env:
       DEPLOY_PATH: /home/deploy/apps/wapi

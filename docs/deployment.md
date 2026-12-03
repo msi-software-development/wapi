@@ -1,12 +1,12 @@
 # Deploy WAPI on the VPS
 
-Pushes to `main` run deployment-script tests, lint, MySQL migrations/compatibility tests against a temporary MySQL service, and the TypeScript build on a GitHub-hosted runner. After those checks pass, the job using labels `self-hosted` and `debian` builds and deploys the API on the VPS. PRs and `develop` pushes only run CI.
+Pushes to `main` run deployment-script tests, lint, MySQL migrations/compatibility tests against a temporary MySQL service, and the TypeScript build on a GitHub-hosted runner. After those checks pass, the job targets runner group `Default` with label `msi-production` to build and deploy the API on the VPS. PRs and `develop` pushes only run CI.
 
 The deployment job checks that its validated commit is still the head of `main`. The single VPS runner processes jobs sequentially, and a host-local `flock` also serializes the deployment script. GitHub concurrency groups are deliberately avoided because they can discard a newer pending deployment when an older CI run completes later. A newer push does not interrupt an active deployment. The previous upstream Docker Hub publisher for `main` has been removed. The existing tag and `develop` publishing workflows are separate from VPS deployment.
 
 ## VPS prerequisites
 
-- Keep the runner online as a service on the VPS. Assign the `debian` label only to the intended single deployment runner for this repository. Its user needs Docker access and write access to `/home/deploy/apps/wapi`.
+- Keep the runner online as a service on the VPS. Assign the `msi-production` label only to the intended deployment runner, and allow the `Default` runner group to access this repository. Its user needs Docker access and write access to `/home/deploy/apps/wapi`.
 - Install Git, Bash, `flock` (Debian's `util-linux`), and Docker with Compose v2 supporting `up --wait` and `--wait-timeout`.
 - Start shared MySQL and Redis from `/home/deploy/apps/central-infra` before deploying WAPI. The existing `shared_mysql`, `shared_redis`, and `dokploy-network` networks must be present.
 - Keep the production environment at `/home/deploy/apps/wapi/.env`, readable only by the deployment account. Do not put it in Git, GitHub artifacts, or workflow logs.
