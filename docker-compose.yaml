@@ -56,8 +56,6 @@ networks:
   evolution-net:
     name: evolution-net
     driver: bridge
-  dokploy-network:
-    external: true
   shared_mysql:
     external: true
     name: shared_mysql
