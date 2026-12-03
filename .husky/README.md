@@ -1,22 +1,22 @@
 # Git Hooks Configuration
 
-Este projeto usa [Husky](https://typicode.github.io/husky/) para automatizar verificações de qualidade de código.
+This project uses [Husky](https://typicode.github.io/husky/) to automate code quality checks.
 
-## Hooks Configurados
+## Configured Hooks
 
 ### Pre-commit
-- **Arquivo**: `.husky/pre-commit`
-- **Executa**: `npx lint-staged`
-- **Função**: Executa lint e correções automáticas apenas nos arquivos modificados
+- **File**: `.husky/pre-commit`
+- **Runs**: `npx lint-staged`
+- **Purpose**: Runs linting and automatic fixes only on modified files
 
-### Pre-push  
-- **Arquivo**: `.husky/pre-push`
-- **Executa**: `npm run build` + `npm run lint:check`
-- **Função**: Verifica se o projeto compila e não tem erros de lint antes do push
+### Pre-push
+- **File**: `.husky/pre-push`
+- **Runs**: `npm run build` + `npm run lint:check`
+- **Purpose**: Checks that the project builds and has no lint errors before pushing
 
 ## Lint-staged Configuration
 
-Configurado no `package.json`:
+Configured in `package.json`:
 
 ```json
 "lint-staged": {
@@ -30,22 +30,22 @@ Configurado no `package.json`:
 }
 ```
 
-## Como funciona
+## How It Works
 
-1. **Ao fazer commit**: Executa lint apenas nos arquivos modificados
-2. **Ao fazer push**: Executa build completo e verificação de lint
-3. **Se houver erros**: O commit/push é bloqueado até correção
+1. **On commit**: Runs linting only on modified files
+2. **On push**: Runs the full build and lint checks
+3. **On errors**: Blocks the commit or push until the errors are fixed
 
-## Comandos úteis
+## Useful Commands
 
 ```bash
-# Pular hooks (não recomendado)
+# Skip hooks (not recommended)
 git commit --no-verify
 git push --no-verify
 
-# Executar lint manualmente
+# Run linting manually
 npm run lint
 
-# Executar build manualmente  
+# Run the build manually
 npm run build
 ```

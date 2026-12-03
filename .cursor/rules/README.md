@@ -1,74 +1,74 @@
 # Evolution API Cursor Rules
 
-Este diretório contém as regras e configurações do Cursor IDE para o projeto Evolution API.
+This directory contains the Cursor IDE rules and settings for the Evolution API project.
 
-## Estrutura dos Arquivos
+## File Structure
 
-### Arquivos Principais (alwaysApply: true)
-- **`core-development.mdc`** - Princípios fundamentais de desenvolvimento
-- **`project-context.mdc`** - Contexto específico do projeto Evolution API
-- **`cursor.json`** - Configurações do Cursor IDE
+### Core Files (alwaysApply: true)
+- **`core-development.mdc`** - Core development principles
+- **`project-context.mdc`** - Evolution API project context
+- **`cursor.json`** - Cursor IDE settings
 
-### Regras Especializadas (alwaysApply: false)
-Estas regras são ativadas automaticamente quando você trabalha nos arquivos correspondentes:
+### Specialized Rules (alwaysApply: false)
+These rules activate automatically when you work on matching files:
 
-#### Camadas da Aplicação
-- **`specialized-rules/service-rules.mdc`** - Padrões para services (`src/api/services/`)
-- **`specialized-rules/controller-rules.mdc`** - Padrões para controllers (`src/api/controllers/`)
-- **`specialized-rules/dto-rules.mdc`** - Padrões para DTOs (`src/api/dto/`)
-- **`specialized-rules/guard-rules.mdc`** - Padrões para guards (`src/api/guards/`)
-- **`specialized-rules/route-rules.mdc`** - Padrões para routers (`src/api/routes/`)
+#### Application Layers
+- **`specialized-rules/service-rules.mdc`** - Service patterns (`src/api/services/`)
+- **`specialized-rules/controller-rules.mdc`** - Controller patterns (`src/api/controllers/`)
+- **`specialized-rules/dto-rules.mdc`** - DTO patterns (`src/api/dto/`)
+- **`specialized-rules/guard-rules.mdc`** - Guard patterns (`src/api/guards/`)
+- **`specialized-rules/route-rules.mdc`** - Router patterns (`src/api/routes/`)
 
-#### Tipos e Validação
-- **`specialized-rules/type-rules.mdc`** - Definições TypeScript (`src/api/types/`)
-- **`specialized-rules/validate-rules.mdc`** - Schemas de validação (`src/validate/`)
+#### Types and Validation
+- **`specialized-rules/type-rules.mdc`** - TypeScript definitions (`src/api/types/`)
+- **`specialized-rules/validate-rules.mdc`** - Validation schemas (`src/validate/`)
 
-#### Utilitários
-- **`specialized-rules/util-rules.mdc`** - Funções utilitárias (`src/utils/`)
+#### Utilities
+- **`specialized-rules/util-rules.mdc`** - Utility functions (`src/utils/`)
 
-#### Integrações
-- **`specialized-rules/integration-channel-rules.mdc`** - Integrações de canal (`src/api/integrations/channel/`)
-- **`specialized-rules/integration-chatbot-rules.mdc`** - Integrações de chatbot (`src/api/integrations/chatbot/`)
-- **`specialized-rules/integration-storage-rules.mdc`** - Integrações de storage (`src/api/integrations/storage/`)
-- **`specialized-rules/integration-event-rules.mdc`** - Integrações de eventos (`src/api/integrations/event/`)
+#### Integrations
+- **`specialized-rules/integration-channel-rules.mdc`** - Channel integrations (`src/api/integrations/channel/`)
+- **`specialized-rules/integration-chatbot-rules.mdc`** - Chatbot integrations (`src/api/integrations/chatbot/`)
+- **`specialized-rules/integration-storage-rules.mdc`** - Storage integrations (`src/api/integrations/storage/`)
+- **`specialized-rules/integration-event-rules.mdc`** - Event integrations (`src/api/integrations/event/`)
 
-## Como Usar
+## Usage
 
-### Referências Cruzadas
-Os arquivos principais fazem referência aos especializados usando a sintaxe `@specialized-rules/nome-do-arquivo.mdc`. Quando você trabalha em um arquivo específico, o Cursor automaticamente carrega as regras relevantes.
+### Cross-References
+Core files reference specialized rules using the `@specialized-rules/file-name.mdc` syntax. When you work on a specific file, Cursor automatically loads the relevant rules.
 
-### Exemplo de Uso
-Quando você edita um arquivo em `src/api/services/`, o Cursor automaticamente:
-1. Carrega `core-development.mdc` (sempre ativo)
-2. Carrega `project-context.mdc` (sempre ativo)
-3. Carrega `specialized-rules/service-rules.mdc` (ativado pelo glob pattern)
+### Usage Example
+When you edit a file in `src/api/services/`, Cursor automatically:
+1. Loads `core-development.mdc` (always active)
+2. Loads `project-context.mdc` (always active)
+3. Loads `specialized-rules/service-rules.mdc` (activated by the glob pattern)
 
-### Padrões de Código
-Cada arquivo de regras contém:
-- **Estruturas padrão** - Como organizar o código
-- **Padrões de nomenclatura** - Convenções de nomes
-- **Exemplos práticos** - Código de exemplo
-- **Anti-padrões** - O que evitar
-- **Testes** - Como testar o código
-- **Padrões de Commit** - Conventional Commits com commitlint
+### Code Standards
+Each rules file contains:
+- **Standard structures** - How to organize code
+- **Naming patterns** - Naming conventions
+- **Practical examples** - Sample code
+- **Anti-patterns** - What to avoid
+- **Tests** - How to test the code
+- **Commit standards** - Conventional Commits with commitlint
 
-## Configuração do Cursor
+## Cursor Configuration
 
-O arquivo `cursor.json` contém:
-- Configurações de formatação
-- Padrões de código específicos do Evolution API
-- Diretórios principais do projeto
-- Integrações e tecnologias utilizadas
+The `cursor.json` file contains:
+- Formatting settings
+- Evolution API code standards
+- Main project directories
+- Integrations and technologies in use
 
-## Manutenção
+## Maintenance
 
-Para manter as regras atualizadas:
-1. Analise novos padrões no código
-2. Atualize as regras especializadas correspondentes
-3. Mantenha os exemplos sincronizados com o código real
-4. Documente mudanças significativas
+To keep the rules up to date:
+1. Review new patterns in the code
+2. Update the corresponding specialized rules
+3. Keep examples in sync with the actual code
+4. Document significant changes
 
-## Tecnologias Cobertas
+## Technologies Covered
 
 - **Backend**: Node.js 20+ + TypeScript 5+ + Express.js
 - **Database**: Prisma ORM (PostgreSQL/MySQL)
@@ -81,7 +81,7 @@ Para manter as regras atualizadas:
 - **WhatsApp**: Baileys + Meta Business API
 - **Integrations**: Chatwoot, Typebot, OpenAI, Dify
 
-## Estrutura do Projeto
+## Project Structure
 
 ```
 src/
@@ -104,4 +104,4 @@ src/
 └── exceptions/         # Custom exceptions
 ```
 
-Este sistema de regras garante consistência no código e facilita o desenvolvimento seguindo os padrões estabelecidos do Evolution API.
+This rules system keeps code consistent and helps developers follow Evolution API's established standards.
