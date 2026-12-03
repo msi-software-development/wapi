@@ -97,6 +97,7 @@ if args[0] == 'build':
     def test_exposes_api_and_manager_on_all_interfaces(self):
         compose = SCRIPT.parents[2].joinpath('docker-compose.yaml').read_text()
         self.assertIn('"8001:8080"', compose)
+        self.assertIn('SERVER_PORT: "8080"', compose)
         self.assertIn('"3001:3000"', compose)
         self.assertNotIn('127.0.0.1:', compose)
         self.assertIn('CORS_ORIGIN: "*"', compose)

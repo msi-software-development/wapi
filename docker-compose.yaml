@@ -18,6 +18,7 @@ services:
     environment:
       DATABASE_PROVIDER: mysql
       DATABASE_CONNECTION_URI: ${DATABASE_CONNECTION_URI:?Set the MySQL connection URI in .env}
+      SERVER_PORT: "8080"
       CACHE_REDIS_ENABLED: "true"
       CACHE_REDIS_URI: ${CACHE_REDIS_URI:?Set the authenticated shared Redis URI in .env}
       CACHE_REDIS_PREFIX_KEY: msi_evolution
