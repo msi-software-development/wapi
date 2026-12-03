@@ -1,4 +1,4 @@
-name: Check Code Quality
+name: CI and Deploy
 
 on: 
   pull_request:
@@ -6,10 +6,32 @@ on:
   push:
     branches: [ main, develop ]
 
+permissions:
+  contents: read
+
 jobs:
   check-lint-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    env:
+      DATABASE_PROVIDER: mysql
+      DATABASE_CONNECTION_URI: mysql://ci:ci@localhost:3306/wapi_evolution
+      HUSKY: '0'
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: wapi_evolution
+          MYSQL_USER: ci
+          MYSQL_PASSWORD: ci
+          MYSQL_ROOT_PASSWORD: ci-root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-root --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
 
     steps:
     - uses: actions/checkout@v5
@@ -19,7 +41,10 @@ jobs:
     - name: Install Node
       uses: actions/setup-node@v5
       with:
-        node-version: 20.x
+        node-version: 24.x
+
+    - name: Test deployment script
+      run: python3 Docker/scripts/test_deploy.py
 
     - name: Cache node modules
       uses: actions/cache@v4
@@ -31,6 +56,9 @@ jobs:
 
     - name: Install packages
       run: npm ci
+
+    - name: Test database JSON paths
+      run: npx tsx --test scripts/prisma-json-path.test.ts
     
     - name: Check linting
       run: npm run lint:check
@@ -38,5 +66,35 @@ jobs:
     - name: Generate Prisma client
       run: npm run db:generate
 
+    - name: Check MySQL migrations and compatibility
+      run: |
+        npm run db:deploy
+        npm run db:deploy
+        npx tsx --test scripts/mysql-compatibility.test.ts
+
     - name: Check build
       run: npm run build
+
+  deploy:
+    name: Deploy WAPI to VPS
+    needs: check-lint-and-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, debian]
+    timeout-minutes: 30
+    env:
+      DEPLOY_PATH: /home/deploy/apps/wapi
+      WAPI_IMAGE: wapi-api:${{ github.sha }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Build and deploy API
+        run: |
+          if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]; then
+            echo "Skipping a commit superseded on main."
+            exit 0
+          fi
+          bash Docker/scripts/deploy.sh

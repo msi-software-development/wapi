@@ -122,6 +122,8 @@ docker pull evoapicloud/evolution-api:latest
 docker run -p 8080:8080 --env-file .env evoapicloud/evolution-api:latest
 ```
 
+For this repository's VPS deployment with shared MySQL and Redis, see [Deployment](docs/deployment.md).
+
 ---
 
 ## Architecture

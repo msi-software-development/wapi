@@ -1,83 +1,56 @@
-version: "3.8"
-
 services:
   api:
     container_name: evolution_api
-    image: evoapicloud/evolution-api:latest
+    image: ${WAPI_IMAGE:-wapi-api:local}
+    build:
+      context: .
     restart: always
-    depends_on:
-      - redis
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8001:8080"
     volumes:
       - evolution_instances:/evolution/instances
     networks:
       - evolution-net
       - dokploy-network
       - shared_mysql
+      - shared_redis
     env_file:
       - .env
     environment:
       DATABASE_PROVIDER: mysql
       DATABASE_CONNECTION_URI: ${DATABASE_CONNECTION_URI:?Set the MySQL connection URI in .env}
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: ${CACHE_REDIS_URI:?Set the authenticated shared Redis URI in .env}
+      CACHE_REDIS_PREFIX_KEY: msi_evolution
     expose:
       - "8080"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          const http = require('node:http');
+          const req = http.get({host: '127.0.0.1', port: process.env.SERVER_PORT || 8080, path: '/health'},
+          res => { res.resume(); process.exit(res.statusCode === 200 ? 0 : 1); });
+          req.setTimeout(5000, () => req.destroy());
+          req.on('error', () => process.exit(1));
+      interval: 10s
+      timeout: 6s
+      retries: 20
+      start_period: 30s
 
   frontend:
     container_name: evolution_frontend
     image: evoapicloud/evolution-manager:latest
     restart: always
     ports:
-      - "3000:80"
+      - "3001:80"
     networks:
       - evolution-net
-
-  redis:
-    container_name: evolution_redis
-    image: redis:latest
-    restart: always
-    command: >
-      redis-server --port 6379 --appendonly yes
-    volumes:
-      - evolution_redis:/data
-    networks:
-      evolution-net:
-        aliases:
-          - evolution-redis
-      dokploy-network:
-        aliases:
-          - evolution-redis
-    expose:
-      - "6379"
-
-  evolution-postgres:
-    container_name: evolution_postgres
-    image: postgres:15
-    restart: always
-    env_file:
-      - .env
-    command:
-      - postgres
-      - -c
-      - max_connections=1000
-      - -c
-      - listen_addresses=*
-    environment:
-      - POSTGRES_DB=${POSTGRES_DATABASE}
-      - POSTGRES_USER=${POSTGRES_USERNAME}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    networks:
-      - evolution-net
-      - dokploy-network
-    expose:
-      - "5432"
 
 volumes:
   evolution_instances:
-  evolution_redis:
-  postgres_data:
 
 networks:
   evolution-net:
@@ -88,3 +61,6 @@ networks:
   shared_mysql:
     external: true
     name: shared_mysql
+  shared_redis:
+    external: true
+    name: shared_redis

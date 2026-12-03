@@ -14,7 +14,7 @@ COPY ./tsconfig.json ./
 COPY ./tsup.config.ts ./
 COPY ./patches ./patches
 
-RUN npm ci --silent
+RUN npm ci
 
 COPY ./src ./src
 COPY ./public ./public
